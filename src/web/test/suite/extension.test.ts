@@ -3,7 +3,7 @@ import * as assert from 'assert';
 // You can import and use all API from the 'vscode' module
 // as well as import your extension to test it
 import * as vscode from 'vscode';
-import { buildClasXml } from '../../create';
+import { buildClasXml, buildProgXml } from '../../create';
 // import * as myExtension from '../../extension';
 
 suite('Web Extension Test Suite', () => {
@@ -24,5 +24,17 @@ suite('Web Extension Test Suite', () => {
 		const xml = buildClasXml('zcl_demo', false);
 
 		assert.ok(!xml.includes('<WITH_UNIT_TESTS>X</WITH_UNIT_TESTS>'));
+	});
+
+	test('PROG XML is an executable program by default', () => {
+		const xml = buildProgXml('zdemo', false);
+
+		assert.ok(xml.includes('<SUBC>1</SUBC>'));
+	});
+
+	test('PROG XML is an include when requested', () => {
+		const xml = buildProgXml('zdemo', true);
+
+		assert.ok(xml.includes('<SUBC>I</SUBC>'));
 	});
 });

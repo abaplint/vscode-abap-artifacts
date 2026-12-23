@@ -47,6 +47,7 @@ export async function createArtifact(uri: vscode.Uri) {
     "CLAS - Class (abapGit)": createCLAS,
     "INTF - Interface (abapGit)": createINTF,
     "PROG - Program (abapGit)": createPROG,
+    "PROG - Include (abapGit)": (uri) => createPROG(uri, true),
     "FUGR - Function Group (abapGit)": createFUGR,
   };
 
@@ -197,8 +198,25 @@ ENDINTERFACE.`;
   await createFile(dir, uriABAP, dataABAP);
 }
 
-async function createPROG(uri: vscode.Uri) {
-  const name = await vscode.window.showInputBox({ placeHolder: "zreport" });
+export function buildProgXml(name: string, isInclude: boolean) {
+  return `<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_PROG" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <PROGDIR>
+    <NAME>${name.toUpperCase()}</NAME>
+    <DBAPL>S</DBAPL>
+    <SUBC>${isInclude ? "I" : "1"}</SUBC>
+    <FIXPT>X</FIXPT>
+    <UCCHECK>X</UCCHECK>
+   </PROGDIR>
+  </asx:values>
+ </asx:abap>
+</abapGit>`;
+}
+
+async function createPROG(uri: vscode.Uri, isInclude = false) {
+  const name = await vscode.window.showInputBox({ placeHolder: isInclude ? "zinclude" : "zreport" });
   if (name === undefined || name === "") {
     return;
   }
@@ -207,24 +225,11 @@ async function createPROG(uri: vscode.Uri) {
   const filename = name.toLowerCase() + ".prog";
 
   const uriXML = filename + ".xml";
-  const dataXML = `<?xml version="1.0" encoding="utf-8"?>
-<abapGit version="v1.0.0" serializer="LCL_OBJECT_PROG" serializer_version="v1.0.0">
- <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
-  <asx:values>
-   <PROGDIR>
-    <NAME>${name.toUpperCase()}</NAME>
-    <DBAPL>S</DBAPL>
-    <SUBC>1</SUBC>
-    <FIXPT>X</FIXPT>
-    <UCCHECK>X</UCCHECK>
-   </PROGDIR>
-  </asx:values>
- </asx:abap>
-</abapGit>`;
+  const dataXML = buildProgXml(name, isInclude);
   await createFile(dir, uriXML, dataXML);
 
   const uriABAP = filename + ".abap";
-  const dataABAP = `REPORT ${name.toLowerCase()}.\n\n`;
+  const dataABAP = isInclude ? "\n" : `REPORT ${name.toLowerCase()}.\n\n`;
   await createFile(dir, uriABAP, dataABAP);
 }
 
